@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: recon
+    description: Deal / line-item reconciliation operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,101 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /recon:
+    get:
+      operationId: getRecon
+      tags: [recon]
+      summary: Get reconciliation results
+      description: Returns the full reconciliation result for the current session — config, summary, and every deal with its discrepancies and decisions.
+      responses:
+        "200":
+          description: Reconciliation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReconResult"
+  /recon/load-sample:
+    post:
+      operationId: loadSample
+      tags: [recon]
+      summary: Load sample data
+      description: Loads the built-in realistic sample dataset into the session and re-runs reconciliation. Resets all decisions.
+      responses:
+        "200":
+          description: Reconciliation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReconResult"
+  /recon/upload:
+    post:
+      operationId: uploadData
+      tags: [recon]
+      summary: Upload CSV data
+      description: Ingests deals.csv and line_items.csv (as raw CSV text), joins them on deal ID, re-runs reconciliation, and resets all decisions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadInput"
+      responses:
+        "200":
+          description: Reconciliation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReconResult"
+        "400":
+          description: Invalid CSV input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /recon/config:
+    patch:
+      operationId: updateConfig
+      tags: [recon]
+      summary: Update reconciliation config
+      description: Updates the tolerance / assumption parameters and re-runs reconciliation against the current dataset. Preserves decisions where the discrepancy still exists.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReconConfigUpdate"
+      responses:
+        "200":
+          description: Reconciliation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReconResult"
+  /recon/decisions:
+    put:
+      operationId: setDecisions
+      tags: [recon]
+      summary: Set decisions
+      description: Replaces the session decisions for the given discrepancy rows and returns the updated reconciliation result with recomputed final values.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DecisionInput"
+      responses:
+        "200":
+          description: Reconciliation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReconResult"
+        "400":
+          description: Invalid decision input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +130,302 @@ components:
           type: string
       required:
         - status
-
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    ReconConfig:
+      type: object
+      description: Tolerances and assumptions used by the reconciliation engine.
+      properties:
+        deltaTolerancePct:
+          type: number
+          description: Percentage delta above which a numeric check is flagged (default 10).
+        utilizationPct:
+          type: number
+          description: Utilization assumption mapping addressable customers to forecast operations (default 100).
+        dateWindowDays:
+          type: number
+          description: Gap in days between go-live and close date above which the date check flags (default 7).
+        contractTermMonths:
+          type: number
+          description: Expected contract term in months for end-date validation (default 12).
+      required:
+        - deltaTolerancePct
+        - utilizationPct
+        - dateWindowDays
+        - contractTermMonths
+    ReconConfigUpdate:
+      type: object
+      properties:
+        deltaTolerancePct:
+          type: number
+        utilizationPct:
+          type: number
+        dateWindowDays:
+          type: number
+        contractTermMonths:
+          type: number
+    LineItem:
+      type: object
+      description: Finance-processed line item (source of truth).
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        quantity:
+          type: ["number", "null"]
+        price:
+          type: ["number", "null"]
+        amount:
+          type: ["number", "null"]
+        minimum:
+          type: ["number", "null"]
+        currency:
+          type: ["string", "null"]
+      required:
+        - id
+        - name
+        - quantity
+        - price
+        - amount
+        - minimum
+        - currency
+    Discrepancy:
+      type: object
+      description: A single flagged discrepancy between a deal property and the line-item truth.
+      properties:
+        id:
+          type: string
+        dealId:
+          type: string
+        checkType:
+          type: string
+          description: Check group key — one of products, amount, minimum, forecast, dates, integrity.
+        checkLabel:
+          type: string
+          description: Human-readable check name.
+        subType:
+          type: string
+          description: Specific finding within the check group (e.g. below_floor, selected_not_sold, no_line_items).
+        severity:
+          type: string
+          description: Ordering severity — one of critical, high, medium, info.
+        productName:
+          type: ["string", "null"]
+          description: Product the row pertains to, when product-scoped.
+        message:
+          type: string
+        dealValue:
+          type: string
+          description: Current deal-side value, formatted for display.
+        lineItemValue:
+          type: string
+          description: Line-item (truth) value, formatted for display.
+        deltaPct:
+          type: ["number", "null"]
+          description: Percentage delta where applicable.
+        targetProperty:
+          type: ["string", "null"]
+          description: Internal HubSpot deal property the suggested correction would write to.
+        suggestedValue:
+          type: ["string", "null"]
+          description: Suggested corrected value, formatted for display and used in the import file.
+        decision:
+          type: string
+          description: Operator decision — one of pending, accept, keep, override.
+        overrideValue:
+          type: ["string", "null"]
+          description: Operator-entered value when decision is override.
+        finalValue:
+          type: ["string", "null"]
+          description: Resolved value to write given the decision (null when keep/pending).
+      required:
+        - id
+        - dealId
+        - checkType
+        - checkLabel
+        - subType
+        - severity
+        - productName
+        - message
+        - dealValue
+        - lineItemValue
+        - deltaPct
+        - targetProperty
+        - suggestedValue
+        - decision
+        - overrideValue
+        - finalValue
+    ReconDeal:
+      type: object
+      description: A deal in scope (ever entered Won (Sales)) with its line items and discrepancies.
+      properties:
+        id:
+          type: string
+          description: HubSpot hs_object_id.
+        dealname:
+          type: string
+        pipeline:
+          type: ["string", "null"]
+        dealstage:
+          type: ["string", "null"]
+        hubspotUrl:
+          type: string
+        enteredWonSales:
+          type: ["string", "null"]
+          description: Date entered Won (Sales).
+        enteredFinanceProcessed:
+          type: ["string", "null"]
+          description: Date entered Won - Finance Processed (Sales).
+        financeProcessed:
+          type: boolean
+        currency:
+          type: ["string", "null"]
+        amount:
+          type: ["number", "null"]
+        products:
+          type: array
+          items:
+            type: string
+        addressableCustomers:
+          type: ["number", "null"]
+        closedate:
+          type: ["string", "null"]
+        goLiveDate:
+          type: ["string", "null"]
+        contractEndDate:
+          type: ["string", "null"]
+        lineItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineItem"
+        discrepancies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Discrepancy"
+        clean:
+          type: boolean
+          description: True when the deal has no discrepancies.
+      required:
+        - id
+        - dealname
+        - pipeline
+        - dealstage
+        - hubspotUrl
+        - enteredWonSales
+        - enteredFinanceProcessed
+        - financeProcessed
+        - currency
+        - amount
+        - products
+        - addressableCustomers
+        - closedate
+        - goLiveDate
+        - contractEndDate
+        - lineItems
+        - discrepancies
+        - clean
+    CheckTypeCount:
+      type: object
+      properties:
+        checkType:
+          type: string
+        checkLabel:
+          type: string
+        count:
+          type: number
+      required:
+        - checkType
+        - checkLabel
+        - count
+    ReconSummary:
+      type: object
+      description: Aggregate counts and dollar impact across the dataset.
+      properties:
+        totalDeals:
+          type: number
+        flaggedDeals:
+          type: number
+        cleanDeals:
+          type: number
+        totalDiscrepancies:
+          type: number
+        resolvedDiscrepancies:
+          type: number
+        countsByCheckType:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckTypeCount"
+        amountImpactTotal:
+          type: number
+          description: Net dollar impact of accepted amount corrections.
+        amountImpactPotential:
+          type: number
+          description: Net dollar impact if all amount corrections were accepted.
+      required:
+        - totalDeals
+        - flaggedDeals
+        - cleanDeals
+        - totalDiscrepancies
+        - resolvedDiscrepancies
+        - countsByCheckType
+        - amountImpactTotal
+        - amountImpactPotential
+    ReconResult:
+      type: object
+      properties:
+        source:
+          type: string
+          description: Active data source — one of none, sample, upload.
+        config:
+          $ref: "#/components/schemas/ReconConfig"
+        summary:
+          $ref: "#/components/schemas/ReconSummary"
+        deals:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReconDeal"
+      required:
+        - source
+        - config
+        - summary
+        - deals
+    UploadInput:
+      type: object
+      properties:
+        dealsCsv:
+          type: string
+          description: Raw contents of deals.csv.
+        lineItemsCsv:
+          type: string
+          description: Raw contents of line_items.csv.
+      required:
+        - dealsCsv
+        - lineItemsCsv
+    DecisionItem:
+      type: object
+      properties:
+        discrepancyId:
+          type: string
+        action:
+          type: string
+          description: One of pending, accept, keep, override.
+        overrideValue:
+          type: ["string", "null"]
+      required:
+        - discrepancyId
+        - action
+    DecisionInput:
+      type: object
+      properties:
+        decisions:
+          type: array
+          items:
+            $ref: "#/components/schemas/DecisionItem"
+      required:
+        - decisions

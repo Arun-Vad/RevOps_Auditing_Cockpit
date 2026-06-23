@@ -1,0 +1,278 @@
+import React, { useState } from "react";
+import { ReconDeal, Discrepancy, useSetDecisions, getGetReconQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ExternalLink, Check, X, Edit2, AlertCircle, AlertTriangle, Info, ShieldAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+function SeverityBadge({ severity }: { severity: string }) {
+  switch (severity) {
+    case 'critical':
+      return <Badge variant="destructive" className="bg-destructive/10 text-destructive border-transparent"><ShieldAlert className="w-3 h-3 mr-1"/> Critical</Badge>;
+    case 'high':
+      return <Badge variant="outline" className="bg-orange-500/10 text-orange-700 border-transparent"><AlertTriangle className="w-3 h-3 mr-1"/> High</Badge>;
+    case 'medium':
+      return <Badge variant="outline" className="bg-amber-500/10 text-amber-700 border-transparent"><AlertCircle className="w-3 h-3 mr-1"/> Medium</Badge>;
+    case 'info':
+      return <Badge variant="outline" className="bg-blue-500/10 text-blue-700 border-transparent"><Info className="w-3 h-3 mr-1"/> Info</Badge>;
+    default:
+      return <Badge variant="outline">{severity}</Badge>;
+  }
+}
+
+export function ReconTable({ deals }: { deals: ReconDeal[] }) {
+  const queryClient = useQueryClient();
+  const setDecisions = useSetDecisions();
+  
+  const [filterSeverity, setFilterSeverity] = useState<string>("all");
+  const [filterCheck, setFilterCheck] = useState<string>("all");
+
+  const allDiscrepancies = deals.flatMap(d => d.discrepancies);
+  const checkTypes = Array.from(new Set(allDiscrepancies.map(d => d.checkType)));
+
+  let filteredDeals = deals.filter(d => !d.clean);
+
+  if (filterSeverity !== "all") {
+    filteredDeals = filteredDeals.map(d => ({
+      ...d,
+      discrepancies: d.discrepancies.filter(disc => disc.severity === filterSeverity)
+    })).filter(d => d.discrepancies.length > 0);
+  }
+
+  if (filterCheck !== "all") {
+    filteredDeals = filteredDeals.map(d => ({
+      ...d,
+      discrepancies: d.discrepancies.filter(disc => disc.checkType === filterCheck)
+    })).filter(d => d.discrepancies.length > 0);
+  }
+
+  // Sort deals by most severe discrepancy
+  const severityScore = { critical: 4, high: 3, medium: 2, info: 1 };
+  filteredDeals.sort((a, b) => {
+    const aMax = Math.max(...a.discrepancies.map(d => severityScore[d.severity as keyof typeof severityScore] || 0));
+    const bMax = Math.max(...b.discrepancies.map(d => severityScore[d.severity as keyof typeof severityScore] || 0));
+    return bMax - aMax;
+  });
+
+  const handleDecision = (discrepancyId: string, action: "accept" | "keep" | "override", overrideValue?: string) => {
+    setDecisions.mutate({
+      data: { decisions: [{ discrepancyId, action, overrideValue }] }
+    }, {
+      onSuccess: (data) => {
+        queryClient.setQueryData(getGetReconQueryKey(), data);
+      },
+      onError: () => toast.error("Failed to save decision")
+    });
+  };
+
+  const handleBulkAcceptDeal = (dealId: string) => {
+    const deal = deals.find(d => d.id === dealId);
+    if (!deal) return;
+    const pendingDiscrepancies = deal.discrepancies.filter(d => d.decision === "pending" || d.decision === "keep");
+    if (pendingDiscrepancies.length === 0) return;
+    
+    setDecisions.mutate({
+      data: { 
+        decisions: pendingDiscrepancies.map(d => ({ discrepancyId: d.id, action: "accept" }))
+      }
+    }, {
+      onSuccess: (data) => {
+        queryClient.setQueryData(getGetReconQueryKey(), data);
+        toast.success(`Accepted ${pendingDiscrepancies.length} suggestions for deal`);
+      }
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-xl font-bold tracking-tight">Flagged Deals</h2>
+        <div className="flex items-center gap-3">
+          <Select value={filterSeverity} onValueChange={setFilterSeverity}>
+            <SelectTrigger className="w-[140px] h-9 text-sm">
+              <SelectValue placeholder="Severity" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Severities</SelectItem>
+              <SelectItem value="critical">Critical</SelectItem>
+              <SelectItem value="high">High</SelectItem>
+              <SelectItem value="medium">Medium</SelectItem>
+              <SelectItem value="info">Info</SelectItem>
+            </SelectContent>
+          </Select>
+          
+          <Select value={filterCheck} onValueChange={setFilterCheck}>
+            <SelectTrigger className="w-[160px] h-9 text-sm">
+              <SelectValue placeholder="Check Type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Checks</SelectItem>
+              {checkTypes.map(c => (
+                <SelectItem key={c} value={c} className="capitalize">{c}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      {filteredDeals.length === 0 ? (
+        <div className="text-center py-16 bg-muted/30 rounded-xl border border-dashed">
+          <CheckCircle2 className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+          <h3 className="text-lg font-medium text-foreground">No discrepancies found</h3>
+          <p className="text-sm text-muted-foreground">Adjust filters or load different data.</p>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {filteredDeals.map(deal => (
+            <Card key={deal.id} className="overflow-hidden border-border/60 shadow-sm transition-all">
+              <div className="bg-muted/30 border-b px-5 py-3 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <a href={deal.hubspotUrl} target="_blank" rel="noreferrer" className="text-base font-semibold hover:text-primary transition-colors flex items-center gap-1.5">
+                    {deal.dealname}
+                    <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
+                  </a>
+                  <Badge variant="secondary" className="text-xs font-medium px-2 py-0.5 rounded-sm">{deal.pipeline}</Badge>
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="h-8 text-xs font-medium"
+                  onClick={() => handleBulkAcceptDeal(deal.id)}
+                  disabled={deal.discrepancies.every(d => d.decision === "accept")}
+                >
+                  <Check className="w-3.5 h-3.5 mr-1.5" />
+                  Accept All for Deal
+                </Button>
+              </div>
+              <div className="divide-y divide-border/40">
+                {deal.discrepancies.map(disc => (
+                  <DiscrepancyRow key={disc.id} discrepancy={disc} onDecision={handleDecision} />
+                ))}
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DiscrepancyRow({ discrepancy, onDecision }: { discrepancy: Discrepancy, onDecision: (id: string, action: "accept"|"keep"|"override", val?: string) => void }) {
+  const [isOverriding, setIsOverriding] = useState(false);
+  const [overrideVal, setOverrideVal] = useState(discrepancy.overrideValue || "");
+
+  const isResolved = discrepancy.decision !== "pending";
+  const stateClass = discrepancy.decision === "accept" ? "bg-emerald-500/5" :
+                     discrepancy.decision === "keep" ? "bg-muted/50" :
+                     discrepancy.decision === "override" ? "bg-blue-500/5" : "";
+
+  return (
+    <div className={cn("p-4 transition-colors hover:bg-muted/20", stateClass)}>
+      <div className="flex gap-4">
+        <div className="flex-1 space-y-3">
+          <div className="flex items-start justify-between">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <SeverityBadge severity={discrepancy.severity} />
+                <span className="text-sm font-semibold tracking-tight text-foreground/90">{discrepancy.checkLabel}</span>
+                {discrepancy.productName && (
+                  <Badge variant="outline" className="text-[10px] bg-background">{discrepancy.productName}</Badge>
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground/90 leading-snug">{discrepancy.message}</p>
+            </div>
+            
+            {/* Status Badge */}
+            {isResolved && (
+              <Badge variant="outline" className={cn(
+                "capitalize text-xs font-medium border-transparent shadow-none",
+                discrepancy.decision === "accept" ? "bg-emerald-100 text-emerald-800" :
+                discrepancy.decision === "keep" ? "bg-slate-200 text-slate-700" :
+                "bg-blue-100 text-blue-800"
+              )}>
+                {discrepancy.decision}
+              </Badge>
+            )}
+          </div>
+
+          <div className="grid grid-cols-3 gap-6 items-center bg-background rounded-md border p-3">
+            <div>
+              <div className="text-[10px] uppercase font-semibold text-muted-foreground mb-1 tracking-wider">Deal Value</div>
+              <div className="text-sm font-medium text-destructive line-through decoration-destructive/50">{discrepancy.dealValue || "Empty"}</div>
+            </div>
+            <div>
+              <div className="text-[10px] uppercase font-semibold text-muted-foreground mb-1 tracking-wider">Truth (Line Item)</div>
+              <div className="text-sm font-medium text-emerald-600">{discrepancy.lineItemValue || "Empty"}</div>
+            </div>
+            <div>
+              <div className="text-[10px] uppercase font-semibold text-muted-foreground mb-1 tracking-wider">Suggested Fix</div>
+              <div className="text-sm font-medium bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded inline-block">
+                {discrepancy.suggestedValue || "None"}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="w-48 flex flex-col gap-2 shrink-0 border-l pl-4 justify-center">
+          {isOverriding ? (
+            <div className="space-y-2">
+              <Input 
+                size={1}
+                className="h-8 text-sm" 
+                placeholder="Type value..." 
+                value={overrideVal}
+                onChange={e => setOverrideVal(e.target.value)}
+                autoFocus
+              />
+              <div className="flex gap-2">
+                <Button size="sm" variant="default" className="flex-1 h-7 text-xs" onClick={() => {
+                  onDecision(discrepancy.id, "override", overrideVal);
+                  setIsOverriding(false);
+                }}>Save</Button>
+                <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setIsOverriding(false)}>Cancel</Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <Button 
+                size="sm" 
+                variant={discrepancy.decision === "accept" ? "default" : "outline"} 
+                className={cn("w-full justify-start h-8 text-xs font-medium", discrepancy.decision === "accept" && "bg-emerald-600 hover:bg-emerald-700 border-transparent text-white")}
+                onClick={() => onDecision(discrepancy.id, "accept")}
+              >
+                <Check className="w-3.5 h-3.5 mr-2" />
+                Accept Suggestion
+              </Button>
+              <Button 
+                size="sm" 
+                variant={discrepancy.decision === "keep" ? "secondary" : "outline"} 
+                className="w-full justify-start h-8 text-xs font-medium"
+                onClick={() => onDecision(discrepancy.id, "keep")}
+              >
+                <X className="w-3.5 h-3.5 mr-2" />
+                Keep Deal Value
+              </Button>
+              <Button 
+                size="sm" 
+                variant={discrepancy.decision === "override" ? "secondary" : "ghost"} 
+                className="w-full justify-start h-8 text-xs text-muted-foreground hover:text-foreground"
+                onClick={() => setIsOverriding(true)}
+              >
+                <Edit2 className="w-3.5 h-3.5 mr-2" />
+                {discrepancy.decision === "override" ? discrepancy.finalValue : "Manual Override"}
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Needed to satisfy the CheckCircle2 usage inside the no-discrepancies block
+import { CheckCircle2 } from "lucide-react";
