@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { DealSlackDraft } from "@/components/recon/DealSlackDraft";
 
 function SeverityBadge({ severity }: { severity: string }) {
   switch (severity) {
@@ -172,6 +173,12 @@ export function ReconTable({ deals, tolerancePct = 10 }: { deals: ReconDeal[]; t
                   </a>
                   <Badge variant="outline" className="text-[10px] font-mono px-1.5 py-0.5 rounded-sm text-muted-foreground">ID {deal.id}</Badge>
                   <Badge variant="secondary" className="text-xs font-medium px-2 py-0.5 rounded-sm">{deal.pipeline}</Badge>
+                  {deal.owner && (
+                    <span className="text-xs text-muted-foreground">
+                      AE: <span className="font-medium text-foreground/80">{deal.owner}</span>
+                    </span>
+                  )}
+                  <DealSlackDraft deal={deal} />
                 </div>
                 <Button 
                   variant="outline" 
