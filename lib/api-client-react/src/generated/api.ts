@@ -22,6 +22,7 @@ import type {
 import type {
   ApiError,
   DecisionInput,
+  GetSlackDrafts200,
   HealthStatus,
   ReconConfigUpdate,
   ReconResult,
@@ -627,6 +628,84 @@ export function useExportImportCsv<TData = Awaited<ReturnType<typeof exportImpor
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getExportImportCsvQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetSlackDraftsUrl = () => {
+
+
+
+
+  return `/api/recon/slack-drafts`
+}
+
+/**
+ * Returns one draft Slack message per deal owner (AE) summarising every decided (accepted or overridden) change on their deals. One message per person, not per deal.
+ * @summary Get draft Slack notifications grouped by deal owner
+ */
+export const getSlackDrafts = async ( options?: RequestInit): Promise<GetSlackDrafts200> => {
+
+  return customFetch<GetSlackDrafts200>(getGetSlackDraftsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSlackDraftsQueryKey = () => {
+    return [
+    `/api/recon/slack-drafts`
+    ] as const;
+    }
+
+
+export const getGetSlackDraftsQueryOptions = <TData = Awaited<ReturnType<typeof getSlackDrafts>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSlackDrafts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSlackDraftsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSlackDrafts>>> = ({ signal }) => getSlackDrafts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSlackDrafts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSlackDraftsQueryResult = NonNullable<Awaited<ReturnType<typeof getSlackDrafts>>>
+export type GetSlackDraftsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get draft Slack notifications grouped by deal owner
+ */
+
+export function useGetSlackDrafts<TData = Awaited<ReturnType<typeof getSlackDrafts>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSlackDrafts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSlackDraftsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

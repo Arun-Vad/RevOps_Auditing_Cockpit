@@ -148,6 +148,25 @@ paths:
             text/csv:
               schema:
                 type: string
+  /recon/slack-drafts:
+    get:
+      operationId: getSlackDrafts
+      tags: [recon]
+      summary: Get draft Slack notifications grouped by deal owner
+      description: Returns one draft Slack message per deal owner (AE) summarising every decided (accepted or overridden) change on their deals. One message per person, not per deal.
+      responses:
+        "200":
+          description: Slack drafts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [drafts]
+                properties:
+                  drafts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SlackDraft"
   /recon/example/deals.csv:
     get:
       operationId: exampleDealsCsv
@@ -487,3 +506,23 @@ components:
             $ref: "#/components/schemas/DecisionItem"
       required:
         - decisions
+    SlackDraft:
+      type: object
+      properties:
+        owner:
+          type: string
+          description: The deal owner (AE) this draft is addressed to.
+        dealCount:
+          type: integer
+          description: Number of the owner's deals that have decided changes.
+        changeCount:
+          type: integer
+          description: Total number of decided changes across the owner's deals.
+        message:
+          type: string
+          description: The ready-to-send draft Slack message body.
+      required:
+        - owner
+        - dealCount
+        - changeCount
+        - message

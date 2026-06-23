@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "Recon"
+title = "Recon-sider"
 version = "1.0.0"
 id = "artifacts/recon"
 router = "path"

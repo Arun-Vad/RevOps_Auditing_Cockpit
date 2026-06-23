@@ -213,9 +213,9 @@ function fmtUnit(n: number | null | undefined): string {
 }
 
 function PricingPanel({ deal, tolerancePct }: { deal: ReconDeal; tolerancePct: number }) {
-  const ac = deal.addressableCustomers;
   const tol = tolerancePct / 100;
   const rows = deal.lineItems.map((li) => {
+    const ac = li.addressableCustomers;
     const implied =
       li.price !== null && li.price > 0 && li.amount !== null
         ? li.amount / li.price
@@ -226,7 +226,7 @@ function PricingPanel({ deal, tolerancePct }: { deal: ReconDeal; tolerancePct: n
       delta = Math.round(((implied - ac) / ac) * 1000) / 10;
       flagged = Math.abs(implied - ac) / ac > tol;
     }
-    return { li, implied, delta, flagged };
+    return { li, ac, implied, delta, flagged };
   });
 
   return (
@@ -236,8 +236,7 @@ function PricingPanel({ deal, tolerancePct }: { deal: ReconDeal; tolerancePct: n
           Addressable Customers &amp; Pricing
         </span>
         <span className="text-xs text-muted-foreground">
-          Deal addressable:{" "}
-          <span className="font-semibold text-foreground tabular-nums">{fmtInt(ac)}</span>
+          Addressable customers are tracked per product (line item)
         </span>
       </div>
       <div className="overflow-x-auto rounded-md border bg-background">
@@ -245,6 +244,7 @@ function PricingPanel({ deal, tolerancePct }: { deal: ReconDeal; tolerancePct: n
           <thead>
             <tr className="border-b text-[10px] uppercase tracking-wider text-muted-foreground">
               <th className="text-left font-semibold px-3 py-1.5">Product</th>
+              <th className="text-right font-semibold px-3 py-1.5">Addressable</th>
               <th className="text-right font-semibold px-3 py-1.5">Price / Unit</th>
               <th className="text-right font-semibold px-3 py-1.5">Line Amount</th>
               <th className="text-right font-semibold px-3 py-1.5">Implied Customers</th>
@@ -252,12 +252,13 @@ function PricingPanel({ deal, tolerancePct }: { deal: ReconDeal; tolerancePct: n
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ li, implied, delta, flagged }) => (
+            {rows.map(({ li, ac, implied, delta, flagged }) => (
               <tr
                 key={li.id}
                 className={cn("border-b last:border-0", flagged && "bg-amber-50/60")}
               >
                 <td className="px-3 py-1.5 font-medium text-foreground/90">{li.name}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">{fmtInt(ac)}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{fmtUnit(li.price)}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums">{fmtUnit(li.amount)}</td>
                 <td className="px-3 py-1.5 text-right tabular-nums font-semibold">{fmtInt(implied)}</td>
@@ -278,7 +279,7 @@ function PricingPanel({ deal, tolerancePct }: { deal: ReconDeal; tolerancePct: n
       </div>
       <p className="mt-1.5 text-[11px] text-muted-foreground">
         Implied customers = line amount ÷ price per unit (tier-1 minimum price). Rows beyond
-        the {tolerancePct}% tolerance vs the deal's addressable customers are highlighted.
+        the {tolerancePct}% tolerance vs that product's addressable customers are highlighted.
       </p>
     </div>
   );

@@ -55,7 +55,7 @@ export const GetReconResponse = zod.object({
   "currency": zod.string().nullable(),
   "amount": zod.number().nullable(),
   "products": zod.array(zod.string()),
-  "addressableCustomers": zod.number().nullable(),
+  "owner": zod.string().nullable().describe('Deal owner (AE) name.'),
   "closedate": zod.string().nullable(),
   "goLiveDate": zod.string().nullable(),
   "contractEndDate": zod.string().nullable(),
@@ -66,6 +66,7 @@ export const GetReconResponse = zod.object({
   "price": zod.number().nullable(),
   "amount": zod.number().nullable(),
   "minimum": zod.number().nullable(),
+  "addressableCustomers": zod.number().nullable().describe('Addressable customers for this product (per line item).'),
   "currency": zod.string().nullable()
 }).describe('Finance-processed line item (source of truth).')),
   "discrepancies": zod.array(zod.object({
@@ -129,7 +130,7 @@ export const LoadSampleResponse = zod.object({
   "currency": zod.string().nullable(),
   "amount": zod.number().nullable(),
   "products": zod.array(zod.string()),
-  "addressableCustomers": zod.number().nullable(),
+  "owner": zod.string().nullable().describe('Deal owner (AE) name.'),
   "closedate": zod.string().nullable(),
   "goLiveDate": zod.string().nullable(),
   "contractEndDate": zod.string().nullable(),
@@ -140,6 +141,7 @@ export const LoadSampleResponse = zod.object({
   "price": zod.number().nullable(),
   "amount": zod.number().nullable(),
   "minimum": zod.number().nullable(),
+  "addressableCustomers": zod.number().nullable().describe('Addressable customers for this product (per line item).'),
   "currency": zod.string().nullable()
 }).describe('Finance-processed line item (source of truth).')),
   "discrepancies": zod.array(zod.object({
@@ -208,7 +210,7 @@ export const UploadDataResponse = zod.object({
   "currency": zod.string().nullable(),
   "amount": zod.number().nullable(),
   "products": zod.array(zod.string()),
-  "addressableCustomers": zod.number().nullable(),
+  "owner": zod.string().nullable().describe('Deal owner (AE) name.'),
   "closedate": zod.string().nullable(),
   "goLiveDate": zod.string().nullable(),
   "contractEndDate": zod.string().nullable(),
@@ -219,6 +221,7 @@ export const UploadDataResponse = zod.object({
   "price": zod.number().nullable(),
   "amount": zod.number().nullable(),
   "minimum": zod.number().nullable(),
+  "addressableCustomers": zod.number().nullable().describe('Addressable customers for this product (per line item).'),
   "currency": zod.string().nullable()
 }).describe('Finance-processed line item (source of truth).')),
   "discrepancies": zod.array(zod.object({
@@ -289,7 +292,7 @@ export const UpdateConfigResponse = zod.object({
   "currency": zod.string().nullable(),
   "amount": zod.number().nullable(),
   "products": zod.array(zod.string()),
-  "addressableCustomers": zod.number().nullable(),
+  "owner": zod.string().nullable().describe('Deal owner (AE) name.'),
   "closedate": zod.string().nullable(),
   "goLiveDate": zod.string().nullable(),
   "contractEndDate": zod.string().nullable(),
@@ -300,6 +303,7 @@ export const UpdateConfigResponse = zod.object({
   "price": zod.number().nullable(),
   "amount": zod.number().nullable(),
   "minimum": zod.number().nullable(),
+  "addressableCustomers": zod.number().nullable().describe('Addressable customers for this product (per line item).'),
   "currency": zod.string().nullable()
 }).describe('Finance-processed line item (source of truth).')),
   "discrepancies": zod.array(zod.object({
@@ -371,7 +375,7 @@ export const SetDecisionsResponse = zod.object({
   "currency": zod.string().nullable(),
   "amount": zod.number().nullable(),
   "products": zod.array(zod.string()),
-  "addressableCustomers": zod.number().nullable(),
+  "owner": zod.string().nullable().describe('Deal owner (AE) name.'),
   "closedate": zod.string().nullable(),
   "goLiveDate": zod.string().nullable(),
   "contractEndDate": zod.string().nullable(),
@@ -382,6 +386,7 @@ export const SetDecisionsResponse = zod.object({
   "price": zod.number().nullable(),
   "amount": zod.number().nullable(),
   "minimum": zod.number().nullable(),
+  "addressableCustomers": zod.number().nullable().describe('Addressable customers for this product (per line item).'),
   "currency": zod.string().nullable()
 }).describe('Finance-processed line item (source of truth).')),
   "discrepancies": zod.array(zod.object({
@@ -404,6 +409,20 @@ export const SetDecisionsResponse = zod.object({
 }).describe('A single flagged discrepancy between a deal property and the line-item truth.')),
   "clean": zod.boolean().describe('True when the deal has no discrepancies.')
 }).describe('A deal in scope (ever entered Won (Sales)) with its line items and discrepancies.'))
+})
+
+
+/**
+ * Returns one draft Slack message per deal owner (AE) summarising every decided (accepted or overridden) change on their deals. One message per person, not per deal.
+ * @summary Get draft Slack notifications grouped by deal owner
+ */
+export const GetSlackDraftsResponse = zod.object({
+  "drafts": zod.array(zod.object({
+  "owner": zod.string().describe('The deal owner (AE) this draft is addressed to.'),
+  "dealCount": zod.number().describe('Number of the owner\'s deals that have decided changes.'),
+  "changeCount": zod.number().describe('Total number of decided changes across the owner\'s deals.'),
+  "message": zod.string().describe('The ready-to-send draft Slack message body.')
+}))
 })
 
 

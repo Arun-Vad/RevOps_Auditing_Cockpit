@@ -7,7 +7,7 @@ import {
   updateConfig,
   setDecisions,
 } from "../recon/state";
-import { buildWorkbook, buildImportCsv } from "../recon/exports";
+import { buildWorkbook, buildImportCsv, buildSlackDrafts } from "../recon/exports";
 import {
   exampleDealsCsv,
   exampleLineItemsCsv,
@@ -81,6 +81,10 @@ router.get("/recon/export/import-csv", (_req, res) => {
     'attachment; filename="hubspot-deal-update-import.csv"',
   );
   res.send(csv);
+});
+
+router.get("/recon/slack-drafts", (_req, res) => {
+  res.json({ drafts: buildSlackDrafts() });
 });
 
 router.get("/recon/example/deals.csv", (_req, res) => {

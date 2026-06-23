@@ -36,8 +36,11 @@ export interface ReconDeal {
   /** @nullable */
   amount: number | null;
   products: string[];
-  /** @nullable */
-  addressableCustomers: number | null;
+  /**
+     * Deal owner (AE) name.
+     * @nullable
+     */
+  owner: string | null;
   /** @nullable */
   closedate: string | null;
   /** @nullable */

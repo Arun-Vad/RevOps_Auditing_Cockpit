@@ -194,10 +194,12 @@ export function buildImportCsv(): string {
   for (const byProp of corrections.values()) {
     for (const p of byProp.keys()) usedProps.add(p);
   }
+  // addressable_customers is a per-line-item property, so it is not part of the
+  // deal-level update CSV; those corrections are surfaced in the workbook and
+  // in the per-owner Slack drafts instead.
   const propOrder = [
     "amount",
     "products",
-    "addressable_customers",
     "go_live_date",
     "contract_end_date",
     "deal_currency_code",
@@ -215,4 +217,91 @@ export function buildImportCsv(): string {
   }
 
   return Papa.unparse({ fields, data: rows });
+}
+
+export interface SlackDraft {
+  owner: string;
+  dealCount: number;
+  changeCount: number;
+  message: string;
+}
+
+// Build one draft Slack notification per deal owner (AE), summarising every
+// change that has been decided (accepted suggestion or manual override) on
+// their deals. One message per person — not one per deal. Returns an empty
+// list when no changes have been staged yet.
+export function buildSlackDrafts(): SlackDraft[] {
+  const deals = getEngineDeals();
+  const decisions = getDecisions();
+
+  type Change = {
+    dealName: string;
+    dealId: string;
+    checkLabel: string;
+    productName: string | null;
+    from: string;
+    to: string;
+  };
+  // owner -> dealId -> changes
+  const byOwner = new Map<string, Map<string, { dealName: string; changes: Change[] }>>();
+
+  for (const ed of deals) {
+    const owner = ed.deal.deal_owner?.trim() || "Unassigned";
+    for (const disc of ed.discrepancies) {
+      const dec = decisions.get(disc.id);
+      if (!dec || dec.action === "pending" || dec.action === "keep") continue;
+      const to =
+        dec.action === "override"
+          ? (dec.overrideValue ?? "").trim()
+          : disc.suggestedValue ?? "";
+      if (to === "") continue;
+      const ownerDeals = byOwner.get(owner) ?? new Map();
+      const entry =
+        ownerDeals.get(ed.deal.hs_object_id) ?? {
+          dealName: ed.deal.dealname,
+          changes: [] as Change[],
+        };
+      entry.changes.push({
+        dealName: ed.deal.dealname,
+        dealId: ed.deal.hs_object_id,
+        checkLabel: disc.checkLabel,
+        productName: disc.productName,
+        from: disc.dealValue,
+        to,
+      });
+      ownerDeals.set(ed.deal.hs_object_id, entry);
+      byOwner.set(owner, ownerDeals);
+    }
+  }
+
+  const drafts: SlackDraft[] = [];
+  for (const [owner, ownerDeals] of byOwner) {
+    let changeCount = 0;
+    const lines: string[] = [];
+    lines.push(
+      `Hi ${owner.split(" ")[0]}, quick heads-up from RevOps — I'm reconciling a few of your closed-won deals against the Finance line items and plan to update the following in HubSpot:`,
+    );
+    lines.push("");
+    for (const [, entry] of ownerDeals) {
+      lines.push(`*${entry.dealName}*`);
+      for (const c of entry.changes) {
+        changeCount += 1;
+        const scope = c.productName ? ` (${c.productName})` : "";
+        lines.push(`  • ${c.checkLabel}${scope}: ${c.from} → ${c.to}`);
+      }
+      lines.push("");
+    }
+    lines.push(
+      "Shout if any of these look off before I apply them — otherwise I'll push the updates EOD. Thanks!",
+    );
+    drafts.push({
+      owner,
+      dealCount: ownerDeals.size,
+      changeCount,
+      message: lines.join("\n").trim(),
+    });
+  }
+
+  drafts.sort((a, b) => b.changeCount - a.changeCount);
+  return drafts;
 }

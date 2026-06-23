@@ -20,6 +20,11 @@ export interface LineItem {
   amount: number | null;
   /** @nullable */
   minimum: number | null;
+  /**
+     * Addressable customers for this product (per line item).
+     * @nullable
+     */
+  addressableCustomers: number | null;
   /** @nullable */
   currency: string | null;
 }

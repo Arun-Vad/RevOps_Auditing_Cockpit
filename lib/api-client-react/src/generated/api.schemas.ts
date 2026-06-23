@@ -48,6 +48,11 @@ export interface LineItem {
   amount: number | null;
   /** @nullable */
   minimum: number | null;
+  /**
+     * Addressable customers for this product (per line item).
+     * @nullable
+     */
+  addressableCustomers: number | null;
   /** @nullable */
   currency: string | null;
 }
@@ -133,8 +138,11 @@ export interface ReconDeal {
   /** @nullable */
   amount: number | null;
   products: string[];
-  /** @nullable */
-  addressableCustomers: number | null;
+  /**
+     * Deal owner (AE) name.
+     * @nullable
+     */
+  owner: string | null;
   /** @nullable */
   closedate: string | null;
   /** @nullable */
@@ -195,4 +203,19 @@ export interface DecisionItem {
 export interface DecisionInput {
   decisions: DecisionItem[];
 }
+
+export interface SlackDraft {
+  /** The deal owner (AE) this draft is addressed to. */
+  owner: string;
+  /** Number of the owner's deals that have decided changes. */
+  dealCount: number;
+  /** Total number of decided changes across the owner's deals. */
+  changeCount: number;
+  /** The ready-to-send draft Slack message body. */
+  message: string;
+}
+
+export type GetSlackDrafts200 = {
+  drafts: SlackDraft[];
+};
 

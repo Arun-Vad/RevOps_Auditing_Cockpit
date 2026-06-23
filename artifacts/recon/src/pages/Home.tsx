@@ -5,6 +5,7 @@ import { DataSourceControl } from "@/components/recon/DataSourceControl";
 import { SummaryHeader } from "@/components/recon/SummaryHeader";
 import { ConfigPanel } from "@/components/recon/ConfigPanel";
 import { ReconTable } from "@/components/recon/ReconTable";
+import { SlackDrafts } from "@/components/recon/SlackDrafts";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Home() {
@@ -41,7 +42,7 @@ export default function Home() {
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
         <div className="max-w-md w-full space-y-8 text-center">
           <div className="space-y-2">
-            <h1 className="text-3xl font-bold tracking-tight">Recon</h1>
+            <h1 className="text-3xl font-bold tracking-tight">Recon-sider</h1>
             <p className="text-muted-foreground">Deal & Line-Item Reconciliation Cockpit</p>
           </div>
           <DataSourceControl source={recon?.source || "none"} />
@@ -55,11 +56,12 @@ export default function Home() {
       <header className="border-b bg-card sticky top-0 z-10">
         <div className="max-w-[1600px] mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <h1 className="text-xl font-bold tracking-tight text-primary">Recon</h1>
+            <h1 className="text-xl font-bold tracking-tight text-primary">Recon-sider</h1>
             <div className="w-px h-6 bg-border mx-2" />
             <p className="text-sm text-muted-foreground font-medium">RevOps Auditing Cockpit</p>
           </div>
           <div className="flex items-center gap-3">
+            <SlackDrafts />
             <a href="/api/recon/export/workbook" download className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-3 py-1.5 rounded-md hover:bg-muted">Export Workbook</a>
             <a href="/api/recon/export/import-csv" download className="text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors px-3 py-1.5 rounded-md shadow-sm">Export Import CSV</a>
           </div>
