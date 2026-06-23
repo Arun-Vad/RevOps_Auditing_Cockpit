@@ -1,0 +1,20 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "Xwd4X86C3PucZfg2dmwUa"
+uri = "file://.local/exports/deals_example.csv"
+type = "table"
+title = "deals_example.csv — deals template"
+
+[[outputs]]
+id = "3PcfQCZq5Z2f5ya8WPU9g"
+uri = "file://.local/exports/line_items_example.csv"
+type = "table"
+title = "line_items_example.csv — line items template"
+
+[[outputs]]
+id = "MiqOY20swvpV4xO0J3TCj"
+uri = "file://.local/exports/recon_backfill_guide.md"
+type = "text"
+title = "Backfill guide for Claude MCP"
