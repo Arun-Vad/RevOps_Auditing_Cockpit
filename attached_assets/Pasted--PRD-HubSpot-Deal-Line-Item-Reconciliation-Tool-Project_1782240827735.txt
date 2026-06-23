@@ -1,0 +1,182 @@
+# PRD: HubSpot Deal ↔ Line Item Reconciliation Tool
+
+**Project codename:** Recon
+**Author:** Sasha Henry (RevOps, april)
+**Status:** Draft for Replit hackathon
+**Last updated:** June 23, 2026
+**Portal:** 25390998 · **Sales pipeline:** 31984117
+
+---
+
+## 1. Problem
+
+When a deal is signed, line items are created and finance processes them as the contractually correct terms. The line items are accurate at time of sign. The **deal-level properties**, however, are not reliably updated to match — sales often enters values that are too ambitious or simply inconsistent with what was actually sold and processed.
+
+This drift corrupts downstream reporting: pipeline value, product mix, per-product forecasting, and contract-date analytics all read off deal-level fields that no longer reflect reality. There is no systematic way today to detect or correct the gap.
+
+## 2. Goal
+
+Build a reconciliation tool that, for every deal that has **ever entered the "Won (Sales)" stage**, compares deal-level properties against the finance-processed line items, surfaces each discrepancy row-by-row for a human decision, and produces a set of output files — including a **HubSpot deal-property update import file** built from those decisions.
+
+**Source of truth:** Line items are correct at time of sign. The deal is the object being audited and corrected.
+
+## 3. Non-goals
+
+- No audit log / decision history is persisted (decisions live only in the active session).
+- No write-back to HubSpot via API; the tool outputs an import file the user applies manually.
+- No reconciliation of objects outside the deal ↔ line-item relationship.
+- Not reconciling line items against each other or against external systems.
+- All deals are USD; no currency normalization is in scope.
+
+## 4. Users
+
+Primary (and only) user for the hackathon: RevOps operator running the recon ad hoc. Single-user, no auth/roles needed.
+
+## 5. Confirmed HubSpot data model
+
+These are the **actual** property names verified live in the portal — the build should use these exact internal names.
+
+### Deal object (`deals`) — the audited object
+
+| Internal name | Label | Type | Use in recon |
+|---|---|---|---|
+| `dealname` | Deal Name | string | Display |
+| `pipeline` | Pipeline | enum | Scope filter (`31984117` = Sales) |
+| `dealstage` | Deal Stage | enum | Display / scope |
+| `hs_v2_date_entered_166091754` | **Date entered "Won (Sales)"** | datetime | **Scope key — "ever been Won" = HAS_PROPERTY on this field** |
+| `hs_v2_date_entered_2386004168` | Date entered "Won - Finance Processed (Sales)" | datetime | Secondary signal that finance has processed |
+| `amount` | Amount | number | §6.2 amount recon |
+| `deal_currency_code` | Currency | enum (USD only) | Sanity check (expect USD) |
+| `products` | Products | enum (multi) | §6.1 product mismatch |
+| `addressable_customers` | Addressable Customers | number | §6.3 / §6.4 forecast + minimum checks |
+| `closedate` | Close Date | datetime | §6.5 date alignment |
+| `go_live_date` | Go-live date | date | §6.5 — the de facto contract start (see note) |
+| `contract_end_date` | Contract End Date | date | §6.5 end / term check |
+
+**Products picklist values:** Filer - DIY, Filer - Pro, Filer - Pro Review, Estimator, Optimizer, Equity Planner, Transcript, Consultations, SaaS Platform, Platform Fee.
+(Note: a legacy `product` field exists — labeled "zDeprecated", do **not** use it.)
+
+> **Contract start date note:** there is **no** `contract_start_date` property in the portal. The closest populated field is **`go_live_date`**. The PRD treats `go_live_date` as the de facto contract start for the date check; confirm this is the intended anchor, or substitute the correct field.
+
+### Line Item object (`line_items`) — the source of truth
+
+| Internal name | Label | Type | Use in recon |
+|---|---|---|---|
+| `name` | Name (product name) | string | §6.1 product match key |
+| `quantity` | Quantity | number | §6.4 forecast ceiling |
+| `price` | Unit price | number | §6.3 implied-charge math |
+| `amount` | Net price (line total) | number | §6.2 amount recon |
+| `minimum` | Minimum | number | §6.3 per-product minimum |
+| `hs_line_item_currency_code` | Currency | enum (USD only) | Sanity check |
+
+> **Important data-model finding:** at the **line-item** level only `quantity`, `price`, `amount`, and `minimum` are populated. There is **no** per-line-item "addressable customers" or "standard pricing" field. Those live on the **Deal** (`addressable_customers`). So checks that combine "addressable customers × pricing" use the **deal** `addressable_customers` and the **line item** `price`/`minimum`. This is reflected in §6.3–§6.4.
+
+## 6. Scope of reconciliation
+
+All checks flow **line item (truth) → deal (audited)**. Tolerance band: **flag when delta > 10%** (values within ±10% are treated as reconciled), unless a check is inherently boolean (presence/absence).
+
+### 6.1 Products multi-select vs. line items
+- **Flag:** any product in deal `products` with **no matching line item** by `name` (sales selected but didn't sell).
+- **Flag (informational):** any line-item product **not** in deal `products` (sold but not selected).
+- **Suggested correction:** set deal `products` = exact set of distinct line-item product names.
+
+### 6.2 Amount vs. sum of line items
+- **Rule:** deal `amount` should equal `Σ(line item amount)`.
+- **Flag:** when `|deal.amount − Σ(line item amount)| / Σ(line item amount) > 10%`.
+- **Suggested correction:** deal `amount` = `Σ(line item amount)`.
+
+### 6.3 Per-product minimum check
+Each line item carries `minimum`. The deal carries `addressable_customers`.
+- **Computed implied charge (per product):** `addressable_customers × line item price`.
+- **Flag — below floor:** `implied charge < line item minimum` → deal as priced can't clear the contractual floor.
+- **Flag — over (over-ambition):** `implied charge > minimum` by **> 10%** → potential over-forecast by sales.
+- **Suggested correction:** flag for review; suggest the `addressable_customers` value that reconciles implied charge to the line-item minimum (`minimum / price`), bounded by the §6.4 ceiling.
+
+### 6.4 Forecasted operations vs. contract ceiling
+- **Assumption (confirmed):** utilization = **100%**, so forecasted operations = deal `addressable_customers` directly.
+- **Ceiling:** line-item `quantity` (finance-processed) is the maximum supportable operations.
+- **Flag:** `addressable_customers > line item quantity` beyond **10%** → forecasting more than the contract supports.
+- **Suggested correction:** cap deal `addressable_customers` at the line-item `quantity`.
+
+### 6.5 Contract start / end dates
+- **Start (`go_live_date`) vs. `closedate`:** flag when they diverge beyond a configurable window (default: flag gap > 7 days; large negative gaps — go-live before close — flagged separately).
+- **End (`contract_end_date`):** validate against expected term (default 12 months from `go_live_date`); flag deviation > 10%.
+- **Suggested correction:** align `go_live_date` to `closedate` (or line-item-implied start) and recompute `contract_end_date` from term.
+
+> **Suggested additional checks (optional, low effort, high signal):**
+> - **Won deal with zero line items** — entered Won (Sales) but no associated line items (highest-priority integrity flag).
+> - **Duplicate line items** for the same product name on one deal (double-counts `amount`).
+> - **Quantity = 0 / null** on a line item for a selected product.
+> - **Currency sanity:** any `deal_currency_code` or `hs_line_item_currency_code` ≠ USD (should be none, per scope).
+
+## 7. Matching scope & data model
+
+- **Deal scope:** every deal where `hs_v2_date_entered_166091754` **is set** (HAS_PROPERTY) — i.e., the deal has ever entered the "Won (Sales)" stage. This is the reliable, queryable definition of "ever been Won" and avoids needing full stage-history reconstruction.
+  - Optional refinement: also surface whether `hs_v2_date_entered_2386004168` is set, to distinguish "Won" from "Won - Finance Processed."
+- **Join key:** deal → line item via HubSpot native association (each line item belongs to one deal).
+- **Grain:** recon runs per deal; product-level checks run per (deal × product), matched on line-item `name` ↔ deal `products` value.
+
+## 8. Data ingestion
+
+- **Primary path — HubSpot MCP (live):**
+  - Deals: `search_crm_objects` on `deals`, `filterGroups` = [`pipeline EQ 31984117` AND `HAS_PROPERTY hs_v2_date_entered_166091754`], `properties` = the §5 deal list (explicit array, never full dump).
+  - Line items: for each deal, `search_crm_objects` on `line_items` with `associatedWith` = that deal, `properties` = the §5 line-item list.
+- **Fallback path — CSV upload:** `deals.csv` + `line_items.csv` joined on deal ID. (Claude can pre-generate these via MCP for a reliable demo.)
+
+## 9. Reconciliation UI
+
+- **Layout:** one row per discrepancy (or per deal with expandable per-check rows). Columns: deal name/ID + link, check type, deal value, line-item (truth) value, delta %, suggested correction.
+- **Decision controls (row-by-row):** three actions —
+  1. **Accept line-item value** (apply suggested correction to the deal),
+  2. **Keep deal value** (dismiss flag, no change),
+  3. **Manual override** (operator types the value to write).
+- **Bulk actions:** "accept all suggestions for this check type," "accept all for this deal."
+- **No audit log** — decisions are session-only and feed directly into the output files.
+- **Filters:** by check type, by severity (below-floor and won-deal-no-line-items surfaced first).
+
+## 10. Outputs
+
+Single workbook (`.xlsx`) with tabs, **plus** a standalone HubSpot import CSV:
+
+| Tab / File | Contents |
+|---|---|
+| **Summary** | Counts by check type, # deals flagged vs. clean, $ impact of amount corrections |
+| **Product Mismatches** | Deal-selected vs. line-item products (adds/drops) |
+| **Amount Recon** | Deal `amount` vs. Σ line items, delta % |
+| **Minimum Check** | Implied charge vs. line-item `minimum`, below-floor / over flags |
+| **Forecast Check** | `addressable_customers` vs. line-item `quantity` ceiling |
+| **Date Check** | `go_live_date` vs. `closedate`; `contract_end_date` term validation |
+| **Decisions** | Every row with the operator's decision and final value |
+| **HubSpot Deal Update Import (CSV)** | Deal ID (`hs_object_id`) + only the corrected deal properties, formatted for direct HubSpot deal import |
+
+The import file is a **deal-property update** file (deals are what drift); it contains only deals/fields the operator chose to correct, keyed on `hs_object_id`.
+
+## 11. Suggested build architecture (Replit)
+
+- **Frontend:** React SPA — recon table with row decision controls, summary header, export buttons.
+- **Backend / logic:** Python reconciliation engine: ingest → associate → run §6 checks → emit discrepancy rows → apply decisions → write `.xlsx` (openpyxl) + import CSV.
+- **Data layer:** CSV upload for a reliable demo; HubSpot MCP live pull if time allows.
+- **State:** in-memory only (matches no-audit-log requirement).
+
+## 12. Tolerances & config (confirmed defaults)
+
+| Parameter | Default | Notes |
+|---|---|---|
+| Delta tolerance (amount, minimum, forecast, term) | **10%** | Within ±10% = reconciled |
+| Utilization assumption | **100%** | `addressable_customers` = forecast directly |
+| Start-vs-close date window | flag gap > 7 days | Tunable |
+| Default contract term | 12 months | For `contract_end_date` validation |
+| Currency | USD only | Flag any non-USD as data error |
+
+## 13. Success criteria (hackathon demo)
+
+1. Pull all deals where `hs_v2_date_entered_166091754` is set, plus their line items, via MCP (or CSV).
+2. Run all five core checks at 10% tolerance and surface discrepancies row-by-row.
+3. Make a mix of accept / keep / override decisions.
+4. Export the multi-tab workbook **and** a HubSpot-ready deal-update import CSV reflecting exactly those decisions.
+
+## 14. Open questions
+
+1. **Contract start anchor:** confirm `go_live_date` is the right field to treat as contract start (no `contract_start_date` exists in the portal).
+2. **Minimum semantics:** confirm `addressable_customers × line item price` is the intended "implied charge," given addressable customers is a single deal-level number while there can be multiple products/line items per deal. (If addressable customers should be apportioned per product, define the split rule.)
+3. **Multi-product deals:** when a deal has several line items, should `addressable_customers` (one deal-level value) be compared to the sum of line-item quantities, the max, or per-product? Current assumption: compared to total line-item quantity.
