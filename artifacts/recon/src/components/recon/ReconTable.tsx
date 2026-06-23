@@ -88,6 +88,27 @@ export function ReconTable({ deals }: { deals: ReconDeal[] }) {
     });
   };
 
+  // Bulk "accept all suggestions for this check type". Only discrepancies with
+  // an actual suggested correction (targetProperty) are acceptable.
+  const handleBulkAcceptCheckType = (checkType: string) => {
+    const targets = allDiscrepancies.filter(
+      d => d.checkType === checkType && !!d.targetProperty && (d.decision === "pending" || d.decision === "keep"),
+    );
+    if (targets.length === 0) {
+      toast.info("No pending suggestions to accept for this check type");
+      return;
+    }
+    setDecisions.mutate({
+      data: { decisions: targets.map(d => ({ discrepancyId: d.id, action: "accept" })) }
+    }, {
+      onSuccess: (data) => {
+        queryClient.setQueryData(getGetReconQueryKey(), data);
+        toast.success(`Accepted ${targets.length} ${checkType} suggestions`);
+      },
+      onError: () => toast.error("Failed to accept suggestions")
+    });
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between mb-6">
@@ -117,6 +138,18 @@ export function ReconTable({ deals }: { deals: ReconDeal[] }) {
               ))}
             </SelectContent>
           </Select>
+
+          {filterCheck !== "all" && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-9 text-xs font-medium"
+              onClick={() => handleBulkAcceptCheckType(filterCheck)}
+            >
+              <Check className="w-3.5 h-3.5 mr-1.5" />
+              <span className="capitalize">Accept all {filterCheck}</span>
+            </Button>
+          )}
         </div>
       </div>
 

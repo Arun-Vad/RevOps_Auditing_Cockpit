@@ -483,3 +483,315 @@ export const useSetDecisions = <TError = ErrorType<ApiError>,
       return useMutation(getSetDecisionsMutationOptions(options));
     }
 
+export const getExportWorkbookUrl = () => {
+
+
+
+
+  return `/api/recon/export/workbook`
+}
+
+/**
+ * Streams the multi-tab .xlsx reconciliation workbook (summary, per-check tabs, decisions) for the current session.
+ * @summary Export the audit workbook
+ */
+export const exportWorkbook = async ( options?: RequestInit): Promise<Blob> => {
+
+  return customFetch<Blob>(getExportWorkbookUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportWorkbookQueryKey = () => {
+    return [
+    `/api/recon/export/workbook`
+    ] as const;
+    }
+
+
+export const getExportWorkbookQueryOptions = <TData = Awaited<ReturnType<typeof exportWorkbook>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportWorkbook>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportWorkbookQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportWorkbook>>> = ({ signal }) => exportWorkbook({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportWorkbook>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ExportWorkbookQueryResult = NonNullable<Awaited<ReturnType<typeof exportWorkbook>>>
+export type ExportWorkbookQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Export the audit workbook
+ */
+
+export function useExportWorkbook<TData = Awaited<ReturnType<typeof exportWorkbook>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportWorkbook>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getExportWorkbookQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getExportImportCsvUrl = () => {
+
+
+
+
+  return `/api/recon/export/import-csv`
+}
+
+/**
+ * Streams a HubSpot-ready CSV of accepted/override deal-property corrections (one row per deal), built from the session decisions.
+ * @summary Export the HubSpot deal-update import CSV
+ */
+export const exportImportCsv = async ( options?: RequestInit): Promise<string> => {
+
+  return customFetch<string>(getExportImportCsvUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportImportCsvQueryKey = () => {
+    return [
+    `/api/recon/export/import-csv`
+    ] as const;
+    }
+
+
+export const getExportImportCsvQueryOptions = <TData = Awaited<ReturnType<typeof exportImportCsv>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportImportCsv>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportImportCsvQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportImportCsv>>> = ({ signal }) => exportImportCsv({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportImportCsv>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ExportImportCsvQueryResult = NonNullable<Awaited<ReturnType<typeof exportImportCsv>>>
+export type ExportImportCsvQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Export the HubSpot deal-update import CSV
+ */
+
+export function useExportImportCsv<TData = Awaited<ReturnType<typeof exportImportCsv>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportImportCsv>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getExportImportCsvQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getExampleDealsCsvUrl = () => {
+
+
+
+
+  return `/api/recon/example/deals.csv`
+}
+
+/**
+ * Streams an example deals.csv using the exact §5 internal property names, suitable as an upload template.
+ * @summary Download the example deals.csv template
+ */
+export const exampleDealsCsv = async ( options?: RequestInit): Promise<string> => {
+
+  return customFetch<string>(getExampleDealsCsvUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExampleDealsCsvQueryKey = () => {
+    return [
+    `/api/recon/example/deals.csv`
+    ] as const;
+    }
+
+
+export const getExampleDealsCsvQueryOptions = <TData = Awaited<ReturnType<typeof exampleDealsCsv>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exampleDealsCsv>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExampleDealsCsvQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exampleDealsCsv>>> = ({ signal }) => exampleDealsCsv({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exampleDealsCsv>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ExampleDealsCsvQueryResult = NonNullable<Awaited<ReturnType<typeof exampleDealsCsv>>>
+export type ExampleDealsCsvQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Download the example deals.csv template
+ */
+
+export function useExampleDealsCsv<TData = Awaited<ReturnType<typeof exampleDealsCsv>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exampleDealsCsv>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getExampleDealsCsvQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getExampleLineItemsCsvUrl = () => {
+
+
+
+
+  return `/api/recon/example/line-items.csv`
+}
+
+/**
+ * Streams an example line_items.csv using the exact §5 internal property names, suitable as an upload template.
+ * @summary Download the example line_items.csv template
+ */
+export const exampleLineItemsCsv = async ( options?: RequestInit): Promise<string> => {
+
+  return customFetch<string>(getExampleLineItemsCsvUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExampleLineItemsCsvQueryKey = () => {
+    return [
+    `/api/recon/example/line-items.csv`
+    ] as const;
+    }
+
+
+export const getExampleLineItemsCsvQueryOptions = <TData = Awaited<ReturnType<typeof exampleLineItemsCsv>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exampleLineItemsCsv>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExampleLineItemsCsvQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exampleLineItemsCsv>>> = ({ signal }) => exampleLineItemsCsv({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exampleLineItemsCsv>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ExampleLineItemsCsvQueryResult = NonNullable<Awaited<ReturnType<typeof exampleLineItemsCsv>>>
+export type ExampleLineItemsCsvQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Download the example line_items.csv template
+ */
+
+export function useExampleLineItemsCsv<TData = Awaited<ReturnType<typeof exampleLineItemsCsv>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exampleLineItemsCsv>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getExampleLineItemsCsvQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+

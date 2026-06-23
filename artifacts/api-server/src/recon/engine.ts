@@ -434,7 +434,15 @@ export function runReconciliation(
     liByDeal.set(li.deal_id, list);
   }
 
-  const inScope = deals.filter((d) => !!d.hs_v2_date_entered_166091754);
+  // Scope: Sales pipeline (31984117) AND ever entered "Won (Sales)"
+  // (hs_v2_date_entered_166091754 set). Mirrors the HubSpot filterGroups
+  // [pipeline EQ 31984117 AND HAS_PROPERTY hs_v2_date_entered_166091754].
+  const SALES_PIPELINE = "31984117";
+  const inScope = deals.filter(
+    (d) =>
+      !!d.hs_v2_date_entered_166091754 &&
+      (d.pipeline === null || d.pipeline === "" || d.pipeline === SALES_PIPELINE),
+  );
 
   return inScope.map((deal) => {
     const items = liByDeal.get(deal.hs_object_id) ?? [];

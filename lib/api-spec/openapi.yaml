@@ -121,6 +121,59 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /recon/export/workbook:
+    get:
+      operationId: exportWorkbook
+      tags: [recon]
+      summary: Export the audit workbook
+      description: Streams the multi-tab .xlsx reconciliation workbook (summary, per-check tabs, decisions) for the current session.
+      responses:
+        "200":
+          description: XLSX workbook
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+  /recon/export/import-csv:
+    get:
+      operationId: exportImportCsv
+      tags: [recon]
+      summary: Export the HubSpot deal-update import CSV
+      description: Streams a HubSpot-ready CSV of accepted/override deal-property corrections (one row per deal), built from the session decisions.
+      responses:
+        "200":
+          description: CSV file
+          content:
+            text/csv:
+              schema:
+                type: string
+  /recon/example/deals.csv:
+    get:
+      operationId: exampleDealsCsv
+      tags: [recon]
+      summary: Download the example deals.csv template
+      description: Streams an example deals.csv using the exact §5 internal property names, suitable as an upload template.
+      responses:
+        "200":
+          description: CSV file
+          content:
+            text/csv:
+              schema:
+                type: string
+  /recon/example/line-items.csv:
+    get:
+      operationId: exampleLineItemsCsv
+      tags: [recon]
+      summary: Download the example line_items.csv template
+      description: Streams an example line_items.csv using the exact §5 internal property names, suitable as an upload template.
+      responses:
+        "200":
+          description: CSV file
+          content:
+            text/csv:
+              schema:
+                type: string
 components:
   schemas:
     HealthStatus:
