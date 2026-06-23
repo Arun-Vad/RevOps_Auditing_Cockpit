@@ -440,8 +440,7 @@ export function runReconciliation(
   const SALES_PIPELINE = "31984117";
   const inScope = deals.filter(
     (d) =>
-      !!d.hs_v2_date_entered_166091754 &&
-      (d.pipeline === null || d.pipeline === "" || d.pipeline === SALES_PIPELINE),
+      !!d.hs_v2_date_entered_166091754 && d.pipeline === SALES_PIPELINE,
   );
 
   return inScope.map((deal) => {

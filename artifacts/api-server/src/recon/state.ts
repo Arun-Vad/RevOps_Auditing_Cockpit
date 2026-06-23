@@ -27,10 +27,11 @@ interface SessionState {
   decisions: Map<string, StoredDecision>;
 }
 
+// Seed with the realistic sample dataset so the app is demo-ready on first load.
 const state: SessionState = {
-  source: "none",
-  deals: [],
-  lineItems: [],
+  source: "sample",
+  deals: sampleDeals.map((d) => ({ ...d, products: [...d.products] })),
+  lineItems: sampleLineItems.map((li) => ({ ...li })),
   config: { ...DEFAULT_CONFIG },
   decisions: new Map(),
 };

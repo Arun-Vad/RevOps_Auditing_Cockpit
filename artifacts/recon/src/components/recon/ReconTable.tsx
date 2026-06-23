@@ -3,12 +3,13 @@ import { ReconDeal, Discrepancy, useSetDecisions, getGetReconQueryKey } from "@w
 import { useQueryClient } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, Check, X, Edit2, AlertCircle, AlertTriangle, Info, ShieldAlert } from "lucide-react";
+import { ExternalLink, Check, X, Edit2, AlertCircle, AlertTriangle, Info, ShieldAlert, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 function SeverityBadge({ severity }: { severity: string }) {
   switch (severity) {
@@ -169,6 +170,7 @@ export function ReconTable({ deals }: { deals: ReconDeal[] }) {
                     {deal.dealname}
                     <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
                   </a>
+                  <Badge variant="outline" className="text-[10px] font-mono px-1.5 py-0.5 rounded-sm text-muted-foreground">ID {deal.id}</Badge>
                   <Badge variant="secondary" className="text-xs font-medium px-2 py-0.5 rounded-sm">{deal.pipeline}</Badge>
                 </div>
                 <Button 
@@ -183,8 +185,12 @@ export function ReconTable({ deals }: { deals: ReconDeal[] }) {
                 </Button>
               </div>
               <div className="divide-y divide-border/40">
-                {deal.discrepancies.map(disc => (
-                  <DiscrepancyRow key={disc.id} discrepancy={disc} onDecision={handleDecision} />
+                {groupByCheck(deal.discrepancies).map(group => (
+                  <CheckGroup
+                    key={group.checkType}
+                    group={group}
+                    onDecision={handleDecision}
+                  />
                 ))}
               </div>
             </Card>
@@ -192,6 +198,71 @@ export function ReconTable({ deals }: { deals: ReconDeal[] }) {
         </div>
       )}
     </div>
+  );
+}
+
+interface CheckGroupData {
+  checkType: string;
+  checkLabel: string;
+  topSeverity: string;
+  rows: Discrepancy[];
+}
+
+const SEVERITY_ORDER: Record<string, number> = { critical: 4, high: 3, medium: 2, info: 1 };
+
+function groupByCheck(discrepancies: Discrepancy[]): CheckGroupData[] {
+  const map = new Map<string, CheckGroupData>();
+  for (const d of discrepancies) {
+    const existing = map.get(d.checkType);
+    if (existing) {
+      existing.rows.push(d);
+      if ((SEVERITY_ORDER[d.severity] || 0) > (SEVERITY_ORDER[existing.topSeverity] || 0)) {
+        existing.topSeverity = d.severity;
+      }
+    } else {
+      map.set(d.checkType, {
+        checkType: d.checkType,
+        checkLabel: d.checkLabel,
+        topSeverity: d.severity,
+        rows: [d],
+      });
+    }
+  }
+  return Array.from(map.values()).sort(
+    (a, b) => (SEVERITY_ORDER[b.topSeverity] || 0) - (SEVERITY_ORDER[a.topSeverity] || 0),
+  );
+}
+
+function CheckGroup({
+  group,
+  onDecision,
+}: {
+  group: CheckGroupData;
+  onDecision: (id: string, action: "accept" | "keep" | "override", val?: string) => void;
+}) {
+  const [open, setOpen] = useState(true);
+  const unresolved = group.rows.filter((r) => r.decision === "pending").length;
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger className="w-full flex items-center justify-between px-5 py-2.5 bg-background hover:bg-muted/30 transition-colors text-left">
+        <div className="flex items-center gap-2.5">
+          <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", !open && "-rotate-90")} />
+          <SeverityBadge severity={group.topSeverity} />
+          <span className="text-sm font-semibold tracking-tight">{group.checkLabel}</span>
+          <Badge variant="outline" className="text-[10px] bg-muted/40">{group.rows.length}</Badge>
+        </div>
+        {unresolved > 0 && (
+          <span className="text-xs font-medium text-amber-600">{unresolved} pending</span>
+        )}
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="divide-y divide-border/40 border-t border-border/40">
+          {group.rows.map((disc) => (
+            <DiscrepancyRow key={disc.id} discrepancy={disc} onDecision={onDecision} />
+          ))}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
@@ -211,10 +282,10 @@ function DiscrepancyRow({ discrepancy, onDecision }: { discrepancy: Discrepancy,
           <div className="flex items-start justify-between">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <SeverityBadge severity={discrepancy.severity} />
-                <span className="text-sm font-semibold tracking-tight text-foreground/90">{discrepancy.checkLabel}</span>
-                {discrepancy.productName && (
+                {discrepancy.productName ? (
                   <Badge variant="outline" className="text-[10px] bg-background">{discrepancy.productName}</Badge>
+                ) : (
+                  <span className="text-xs font-medium text-muted-foreground">Deal-level</span>
                 )}
               </div>
               <p className="text-sm text-muted-foreground/90 leading-snug">{discrepancy.message}</p>
@@ -233,7 +304,7 @@ function DiscrepancyRow({ discrepancy, onDecision }: { discrepancy: Discrepancy,
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-6 items-center bg-background rounded-md border p-3">
+          <div className="grid grid-cols-4 gap-6 items-center bg-background rounded-md border p-3">
             <div>
               <div className="text-[10px] uppercase font-semibold text-muted-foreground mb-1 tracking-wider">Deal Value</div>
               <div className="text-sm font-medium text-destructive line-through decoration-destructive/50">{discrepancy.dealValue || "Empty"}</div>
@@ -241,6 +312,14 @@ function DiscrepancyRow({ discrepancy, onDecision }: { discrepancy: Discrepancy,
             <div>
               <div className="text-[10px] uppercase font-semibold text-muted-foreground mb-1 tracking-wider">Truth (Line Item)</div>
               <div className="text-sm font-medium text-emerald-600">{discrepancy.lineItemValue || "Empty"}</div>
+            </div>
+            <div>
+              <div className="text-[10px] uppercase font-semibold text-muted-foreground mb-1 tracking-wider">Delta %</div>
+              <div className="text-sm font-medium tabular-nums text-foreground/90">
+                {discrepancy.deltaPct === null || discrepancy.deltaPct === undefined
+                  ? "—"
+                  : `${discrepancy.deltaPct > 0 ? "+" : ""}${discrepancy.deltaPct}%`}
+              </div>
             </div>
             <div>
               <div className="text-[10px] uppercase font-semibold text-muted-foreground mb-1 tracking-wider">Suggested Fix</div>

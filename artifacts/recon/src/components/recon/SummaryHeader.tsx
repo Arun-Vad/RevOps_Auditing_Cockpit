@@ -13,6 +13,7 @@ export function SummaryHeader({ summary }: { summary: ReconSummary }) {
   };
 
   return (
+    <div className="space-y-4">
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
       <Card>
         <CardContent className="p-6">
@@ -86,6 +87,28 @@ export function SummaryHeader({ summary }: { summary: ReconSummary }) {
           </div>
         </CardContent>
       </Card>
+    </div>
+
+    {summary.countsByCheckType.length > 0 && (
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mr-1">
+              Counts by check
+            </span>
+            {summary.countsByCheckType.map((c) => (
+              <div
+                key={c.checkType}
+                className="flex items-center gap-2 rounded-md border bg-muted/30 px-2.5 py-1"
+              >
+                <span className="text-sm font-medium text-foreground/90">{c.checkLabel}</span>
+                <span className="text-sm font-bold tabular-nums text-primary">{c.count}</span>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    )}
     </div>
   );
 }
