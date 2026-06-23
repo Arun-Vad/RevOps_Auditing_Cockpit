@@ -200,17 +200,18 @@ function reconcileDeal(
     }
   }
 
-  // 6.4 Forecast ceiling (compute first so 6.3 can bound by it)
-  const totalQuantity = lineItems.reduce(
-    (acc, li) => acc + (li.quantity ?? 0),
-    0,
-  );
-  const ceiling = totalQuantity > 0 ? totalQuantity : null;
-  const ac = deal.addressable_customers;
   const utilization = cfg.utilizationPct / 100;
-  const forecastOps = ac !== null ? ac * utilization : null;
-  if (forecastOps !== null && ceiling !== null) {
-    const delta = (forecastOps - ceiling) / ceiling;
+
+  // 6.4 Forecast ceiling — per product. Each product carries its own
+  // addressable-customer count, so forecasted operations (addressable ×
+  // utilization) are compared against that line item's quantity ceiling.
+  for (const li of lineItems) {
+    const liAc = li.addressable_customers;
+    const liCeiling =
+      li.quantity !== null && li.quantity > 0 ? li.quantity : null;
+    if (liAc === null || liCeiling === null) continue;
+    const forecastOps = liAc * utilization;
+    const delta = (forecastOps - liCeiling) / liCeiling;
     if (delta > tol) {
       push({
         dealId,
@@ -218,33 +219,37 @@ function reconcileDeal(
         checkLabel: "Forecast Ceiling",
         subType: "over_ceiling",
         severity: "high",
-        productName: null,
-        message:
-          "Forecasted operations exceed the contract-supported quantity ceiling.",
-        dealValue: `${fmtNum(ac)} addressable`,
-        lineItemValue: `${fmtNum(ceiling)} max qty`,
-        deltaPct: pct(forecastOps, ceiling),
+        productName: li.name,
+        message: `Forecasted operations for "${li.name}" exceed the contract-supported quantity ceiling.`,
+        dealValue: `${fmtNum(liAc)} addressable`,
+        lineItemValue: `${fmtNum(liCeiling)} max qty`,
+        deltaPct: pct(forecastOps, liCeiling),
         targetProperty: ADDRESSABLE_PROP,
-        suggestedValue: `${fmtNum(ceiling)} addressable customers`,
-        rawSuggested: ceiling,
+        suggestedValue: `${fmtNum(liCeiling)} addressable customers`,
+        rawSuggested: liCeiling,
         amountImpact: null,
       });
     }
   }
 
   // 6.3 Per-product minimum check (deduped per product name — duplicate line
-  // items are surfaced separately by the integrity duplicate check)
-  if (ac !== null) {
+  // items are surfaced separately by the integrity duplicate check). Uses each
+  // product's own addressable-customer count.
+  {
     const minimumSeen = new Set<string>();
     for (const li of lineItems) {
+      const liAc = li.addressable_customers;
+      if (liAc === null) continue;
       if (li.price === null || li.minimum === null || li.price <= 0) continue;
       const productKey = li.name.toLowerCase();
       if (minimumSeen.has(productKey)) continue;
       minimumSeen.add(productKey);
-      const impliedCharge = round2(ac * li.price);
+      const impliedCharge = round2(liAc * li.price);
       const reconcileAc = Math.ceil(li.minimum / li.price);
+      const liCeiling =
+        li.quantity !== null && li.quantity > 0 ? li.quantity : null;
       const boundedAc =
-        ceiling !== null ? Math.min(reconcileAc, ceiling) : reconcileAc;
+        liCeiling !== null ? Math.min(reconcileAc, liCeiling) : reconcileAc;
       if (impliedCharge < li.minimum) {
         push({
           dealId,
@@ -283,40 +288,44 @@ function reconcileDeal(
     }
   }
 
-  // 6.6 Addressable customers vs implied (line amount ÷ unit price).
-  // Implied customers = line amount divided by the tier-1 minimum unit price.
-  // Surfaces deals where the booked revenue is inconsistent with the stated
-  // addressable-customer count, even when no other check fires. Uses the
-  // line item with the largest revenue (amount) as the deal's representative
-  // revenue line, since that line dominates the addressable-customer estimate.
-  if (ac !== null && ac !== 0) {
-    const priced = lineItems.filter(
-      (li) => li.price !== null && li.price > 0 && li.amount !== null,
-    );
-    if (priced.length > 0) {
-      const primary = priced.reduce((a, b) =>
-        (b.amount ?? 0) > (a.amount ?? 0) ? b : a,
-      );
-      const implied = Math.round((primary.amount as number) / (primary.price as number));
-      const boundedImplied = ceiling !== null ? Math.min(implied, ceiling) : implied;
-      if (Math.abs(implied - ac) / Math.abs(ac) > tol) {
-        push({
-          dealId,
-          checkType: "addressable",
-          checkLabel: "Addressable Recon",
-          subType: "implied_mismatch",
-          severity: "medium",
-          productName: primary.name,
-          message: `Implied customers for "${primary.name}" (amount ÷ unit price = ${fmtNum(implied)}) differ from the deal's ${fmtNum(ac)} addressable customers by more than the tolerance.`,
-          dealValue: `${fmtNum(ac)} addressable`,
-          lineItemValue: `${fmtNum(implied)} implied`,
-          deltaPct: pct(ac, implied),
-          targetProperty: ADDRESSABLE_PROP,
-          suggestedValue: `${fmtNum(boundedImplied)} addressable customers`,
-          rawSuggested: boundedImplied,
-          amountImpact: null,
-        });
-      }
+  // 6.6 Addressable customers vs implied (line amount ÷ unit price) — per
+  // product. Implied customers = the line item's amount divided by its tier-1
+  // minimum unit price. Surfaces products where the booked revenue is
+  // inconsistent with that product's stated addressable-customer count, even
+  // when no other check fires. Zero/negative-amount lines (e.g. voided
+  // duplicates) carry no revenue signal and are skipped.
+  for (const li of lineItems) {
+    const liAc = li.addressable_customers;
+    if (liAc === null || liAc === 0) continue;
+    if (
+      li.price === null ||
+      li.price <= 0 ||
+      li.amount === null ||
+      li.amount <= 0
+    )
+      continue;
+    const implied = Math.round(li.amount / li.price);
+    const liCeiling =
+      li.quantity !== null && li.quantity > 0 ? li.quantity : null;
+    const boundedImplied =
+      liCeiling !== null ? Math.min(implied, liCeiling) : implied;
+    if (Math.abs(implied - liAc) / Math.abs(liAc) > tol) {
+      push({
+        dealId,
+        checkType: "addressable",
+        checkLabel: "Addressable Recon",
+        subType: "implied_mismatch",
+        severity: "medium",
+        productName: li.name,
+        message: `Implied customers for "${li.name}" (amount ÷ unit price = ${fmtNum(implied)}) differ from its ${fmtNum(liAc)} addressable customers by more than the tolerance.`,
+        dealValue: `${fmtNum(liAc)} addressable`,
+        lineItemValue: `${fmtNum(implied)} implied`,
+        deltaPct: pct(liAc, implied),
+        targetProperty: ADDRESSABLE_PROP,
+        suggestedValue: `${fmtNum(boundedImplied)} addressable customers`,
+        rawSuggested: boundedImplied,
+        amountImpact: null,
+      });
     }
   }
 

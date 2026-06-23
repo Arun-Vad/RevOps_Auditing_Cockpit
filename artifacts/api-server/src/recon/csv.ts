@@ -50,7 +50,7 @@ export function parseDealsCsv(text: string): RawDeal[] {
         amount: toNum(r["amount"]),
         deal_currency_code: toStr(r["deal_currency_code"]),
         products: parseProducts(r["products"]),
-        addressable_customers: toNum(r["addressable_customers"]),
+        deal_owner: toStr(r["deal_owner"]) ?? toStr(r["hubspot_owner_id"]),
         closedate: toStr(r["closedate"]),
         go_live_date: toStr(r["go_live_date"]),
         contract_end_date: toStr(r["contract_end_date"]),
@@ -77,6 +77,7 @@ export function parseLineItemsCsv(text: string): RawLineItem[] {
         price: toNum(r["price"]),
         amount: toNum(r["amount"]),
         minimum: toNum(r["minimum"]),
+        addressable_customers: toNum(r["addressable_customers"]),
         hs_line_item_currency_code: toStr(r["hs_line_item_currency_code"]),
       };
       return li;
@@ -94,7 +95,7 @@ const DEAL_COLUMNS = [
   "amount",
   "deal_currency_code",
   "products",
-  "addressable_customers",
+  "deal_owner",
   "closedate",
   "go_live_date",
   "contract_end_date",
@@ -108,6 +109,7 @@ const LINE_ITEM_COLUMNS = [
   "price",
   "amount",
   "minimum",
+  "addressable_customers",
   "hs_line_item_currency_code",
 ];
 
@@ -122,7 +124,7 @@ export function exampleDealsCsv(): string {
     amount: d.amount ?? "",
     deal_currency_code: d.deal_currency_code ?? "",
     products: d.products.join(";"),
-    addressable_customers: d.addressable_customers ?? "",
+    deal_owner: d.deal_owner ?? "",
     closedate: d.closedate ?? "",
     go_live_date: d.go_live_date ?? "",
     contract_end_date: d.contract_end_date ?? "",
@@ -139,6 +141,7 @@ export function exampleLineItemsCsv(): string {
     price: li.price ?? "",
     amount: li.amount ?? "",
     minimum: li.minimum ?? "",
+    addressable_customers: li.addressable_customers ?? "",
     hs_line_item_currency_code: li.hs_line_item_currency_code ?? "",
   }));
   return Papa.unparse({ fields: LINE_ITEM_COLUMNS, data: rows });

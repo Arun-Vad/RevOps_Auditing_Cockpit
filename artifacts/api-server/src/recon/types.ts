@@ -8,7 +8,7 @@ export interface RawDeal {
   amount: number | null;
   deal_currency_code: string | null;
   products: string[];
-  addressable_customers: number | null;
+  deal_owner: string | null;
   closedate: string | null;
   go_live_date: string | null;
   contract_end_date: string | null;
@@ -22,6 +22,7 @@ export interface RawLineItem {
   price: number | null;
   amount: number | null;
   minimum: number | null;
+  addressable_customers: number | null;
   hs_line_item_currency_code: string | null;
 }
 

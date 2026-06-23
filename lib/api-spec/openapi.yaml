@@ -238,6 +238,9 @@ components:
           type: ["number", "null"]
         minimum:
           type: ["number", "null"]
+        addressableCustomers:
+          type: ["number", "null"]
+          description: Addressable customers for this product (per line item).
         currency:
           type: ["string", "null"]
       required:
@@ -247,6 +250,7 @@ components:
         - price
         - amount
         - minimum
+        - addressableCustomers
         - currency
     Discrepancy:
       type: object
@@ -345,8 +349,9 @@ components:
           type: array
           items:
             type: string
-        addressableCustomers:
-          type: ["number", "null"]
+        owner:
+          type: ["string", "null"]
+          description: Deal owner (AE) name.
         closedate:
           type: ["string", "null"]
         goLiveDate:
@@ -376,7 +381,7 @@ components:
         - currency
         - amount
         - products
-        - addressableCustomers
+        - owner
         - closedate
         - goLiveDate
         - contractEndDate

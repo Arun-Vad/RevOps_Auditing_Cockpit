@@ -7,6 +7,7 @@ export const sampleDeals: RawDeal[] = [
   {
     hs_object_id: "18345200101",
     dealname: "Northwind Tax Advisors",
+    deal_owner: "Dana Whitfield",
     pipeline: "31984117",
     dealstage: "Won - Finance Processed (Sales)",
     hs_v2_date_entered_166091754: WON,
@@ -14,7 +15,6 @@ export const sampleDeals: RawDeal[] = [
     amount: 50000,
     deal_currency_code: "USD",
     products: ["SaaS Platform"],
-    addressable_customers: 820,
     closedate: "2026-01-15",
     go_live_date: "2026-01-18",
     contract_end_date: "2027-01-18",
@@ -22,6 +22,7 @@ export const sampleDeals: RawDeal[] = [
   {
     hs_object_id: "18345200102",
     dealname: "Beacon Financial Group",
+    deal_owner: "Marcus Lee",
     pipeline: "31984117",
     dealstage: "Won (Sales)",
     hs_v2_date_entered_166091754: WON,
@@ -29,7 +30,6 @@ export const sampleDeals: RawDeal[] = [
     amount: 64000,
     deal_currency_code: "USD",
     products: ["Estimator", "Optimizer"],
-    addressable_customers: 1200,
     closedate: "2026-01-20",
     go_live_date: "2026-01-22",
     contract_end_date: "2027-01-22",
@@ -37,6 +37,7 @@ export const sampleDeals: RawDeal[] = [
   {
     hs_object_id: "18345200103",
     dealname: "Cascade Wealth Partners",
+    deal_owner: "Dana Whitfield",
     pipeline: "31984117",
     dealstage: "Won - Finance Processed (Sales)",
     hs_v2_date_entered_166091754: WON,
@@ -44,7 +45,6 @@ export const sampleDeals: RawDeal[] = [
     amount: 80000,
     deal_currency_code: "USD",
     products: ["Filer - Pro Review"],
-    addressable_customers: 450,
     closedate: "2026-02-01",
     go_live_date: "2026-02-03",
     contract_end_date: "2027-02-03",
@@ -52,6 +52,7 @@ export const sampleDeals: RawDeal[] = [
   {
     hs_object_id: "18345200104",
     dealname: "Summit Advisory Co",
+    deal_owner: "Priya Nair",
     pipeline: "31984117",
     dealstage: "Won - Finance Processed (Sales)",
     hs_v2_date_entered_166091754: WON,
@@ -59,7 +60,6 @@ export const sampleDeals: RawDeal[] = [
     amount: 45000,
     deal_currency_code: "USD",
     products: ["Optimizer"],
-    addressable_customers: 1500,
     closedate: "2026-02-05",
     go_live_date: "2026-02-08",
     contract_end_date: "2027-02-08",
@@ -67,14 +67,14 @@ export const sampleDeals: RawDeal[] = [
   {
     hs_object_id: "18345200105",
     dealname: "Harbor Point Capital",
+    deal_owner: "Marcus Lee",
     pipeline: "31984117",
     dealstage: "Won - Finance Processed (Sales)",
     hs_v2_date_entered_166091754: WON,
     hs_v2_date_entered_2386004168: FINANCE,
-    amount: 25000,
+    amount: 37500,
     deal_currency_code: "USD",
     products: ["Transcript"],
-    addressable_customers: 1500,
     closedate: "2026-02-10",
     go_live_date: "2026-02-12",
     contract_end_date: "2027-02-12",
@@ -82,6 +82,7 @@ export const sampleDeals: RawDeal[] = [
   {
     hs_object_id: "18345200106",
     dealname: "Granite Peak Solutions",
+    deal_owner: "Dana Whitfield",
     pipeline: "31984117",
     dealstage: "Won (Sales)",
     hs_v2_date_entered_166091754: WON,
@@ -89,7 +90,6 @@ export const sampleDeals: RawDeal[] = [
     amount: 20000,
     deal_currency_code: "USD",
     products: ["Filer - DIY", "Equity Planner"],
-    addressable_customers: 100,
     closedate: "2026-02-15",
     go_live_date: "2026-02-17",
     contract_end_date: "2027-02-17",
@@ -97,6 +97,7 @@ export const sampleDeals: RawDeal[] = [
   {
     hs_object_id: "18345200107",
     dealname: "Riverside Holdings",
+    deal_owner: "Priya Nair",
     pipeline: "31984117",
     dealstage: "Won - Finance Processed (Sales)",
     hs_v2_date_entered_166091754: WON,
@@ -104,7 +105,6 @@ export const sampleDeals: RawDeal[] = [
     amount: 48000,
     deal_currency_code: "USD",
     products: ["SaaS Platform"],
-    addressable_customers: 700,
     closedate: "2026-02-01",
     go_live_date: "2026-03-15",
     contract_end_date: "2026-09-15",
@@ -112,6 +112,7 @@ export const sampleDeals: RawDeal[] = [
   {
     hs_object_id: "18345200108",
     dealname: "Apex Capital Markets",
+    deal_owner: "Marcus Lee",
     pipeline: "31984117",
     dealstage: "Won - Finance Processed (Sales)",
     hs_v2_date_entered_166091754: WON,
@@ -119,7 +120,6 @@ export const sampleDeals: RawDeal[] = [
     amount: 25000,
     deal_currency_code: "EUR",
     products: ["Platform Fee", "Filer - Pro"],
-    addressable_customers: 80,
     closedate: "2026-02-20",
     go_live_date: "2026-02-22",
     contract_end_date: "2027-02-22",
@@ -127,6 +127,7 @@ export const sampleDeals: RawDeal[] = [
   {
     hs_object_id: "18345200109",
     dealname: "Lakeside Ventures",
+    deal_owner: "Priya Nair",
     pipeline: "31984117",
     dealstage: "Discovery",
     hs_v2_date_entered_166091754: null,
@@ -134,7 +135,6 @@ export const sampleDeals: RawDeal[] = [
     amount: 30000,
     deal_currency_code: "USD",
     products: ["Estimator"],
-    addressable_customers: 400,
     closedate: "2026-03-01",
     go_live_date: "2026-03-03",
     contract_end_date: "2027-03-03",
@@ -142,6 +142,7 @@ export const sampleDeals: RawDeal[] = [
   {
     hs_object_id: "18345200110",
     dealname: "Meridian Trust",
+    deal_owner: "Dana Whitfield",
     pipeline: "31984117",
     dealstage: "Won (Sales)",
     hs_v2_date_entered_166091754: WON,
@@ -149,7 +150,6 @@ export const sampleDeals: RawDeal[] = [
     amount: 48000,
     deal_currency_code: "USD",
     products: ["Estimator"],
-    addressable_customers: 450,
     closedate: "2026-03-05",
     go_live_date: "2026-03-07",
     contract_end_date: "2027-03-07",
@@ -165,7 +165,8 @@ export const sampleLineItems: RawLineItem[] = [
     quantity: 1000,
     price: 50,
     amount: 50000,
-    minimum: 40000,
+    minimum: 48000,
+    addressable_customers: 1000,
     hs_line_item_currency_code: "USD",
   },
   // Beacon — no line items (intentionally omitted)
@@ -179,6 +180,7 @@ export const sampleLineItems: RawLineItem[] = [
     price: 120,
     amount: 60000,
     minimum: 50000,
+    addressable_customers: 450,
     hs_line_item_currency_code: "USD",
   },
   // Summit — below floor minimum (implied 45000 < 60000)
@@ -190,17 +192,20 @@ export const sampleLineItems: RawLineItem[] = [
     price: 30,
     amount: 45000,
     minimum: 60000,
+    addressable_customers: 1500,
     hs_line_item_currency_code: "USD",
   },
-  // Harbor Point — forecast over ceiling (ac 1500 > qty 1000)
+  // Harbor Point — forecast over ceiling (addressable 1500 > qty 1000);
+  // implied (37500/25 = 1500) matches addressable, so this fires forecast only.
   {
     hs_object_id: "li-105-1",
     deal_id: "18345200105",
     name: "Transcript",
     quantity: 1000,
     price: 25,
-    amount: 25000,
+    amount: 37500,
     minimum: 35000,
+    addressable_customers: 1500,
     hs_line_item_currency_code: "USD",
   },
   // Granite Peak — product mismatch
@@ -212,6 +217,7 @@ export const sampleLineItems: RawLineItem[] = [
     price: 10,
     amount: 12000,
     minimum: null,
+    addressable_customers: 1200,
     hs_line_item_currency_code: "USD",
   },
   {
@@ -222,6 +228,7 @@ export const sampleLineItems: RawLineItem[] = [
     price: 20,
     amount: 8000,
     minimum: null,
+    addressable_customers: 400,
     hs_line_item_currency_code: "USD",
   },
   // Riverside — date gap + term deviation
@@ -232,7 +239,8 @@ export const sampleLineItems: RawLineItem[] = [
     quantity: 800,
     price: 60,
     amount: 48000,
-    minimum: 40000,
+    minimum: 46000,
+    addressable_customers: 800,
     hs_line_item_currency_code: "USD",
   },
   // Apex — currency + duplicate + zero qty + over minimum
@@ -244,6 +252,7 @@ export const sampleLineItems: RawLineItem[] = [
     price: 200,
     amount: 20000,
     minimum: 10000,
+    addressable_customers: 100,
     hs_line_item_currency_code: "EUR",
   },
   {
@@ -254,6 +263,7 @@ export const sampleLineItems: RawLineItem[] = [
     price: 200,
     amount: 0,
     minimum: 10000,
+    addressable_customers: 100,
     hs_line_item_currency_code: "EUR",
   },
   {
@@ -264,6 +274,7 @@ export const sampleLineItems: RawLineItem[] = [
     price: 100,
     amount: 5000,
     minimum: null,
+    addressable_customers: 50,
     hs_line_item_currency_code: "EUR",
   },
   // Lakeside — out of scope (no line items needed)
@@ -276,7 +287,8 @@ export const sampleLineItems: RawLineItem[] = [
     quantity: 600,
     price: 80,
     amount: 48000,
-    minimum: 35000,
+    minimum: 46000,
+    addressable_customers: 600,
     hs_line_item_currency_code: "USD",
   },
 ];
