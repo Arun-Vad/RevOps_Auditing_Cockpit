@@ -26,7 +26,7 @@ function SeverityBadge({ severity }: { severity: string }) {
   }
 }
 
-export function ReconTable({ deals }: { deals: ReconDeal[] }) {
+export function ReconTable({ deals, tolerancePct = 10 }: { deals: ReconDeal[]; tolerancePct?: number }) {
   const queryClient = useQueryClient();
   const setDecisions = useSetDecisions();
   
@@ -184,6 +184,7 @@ export function ReconTable({ deals }: { deals: ReconDeal[] }) {
                   Accept All for Deal
                 </Button>
               </div>
+              <PricingPanel deal={deal} tolerancePct={tolerancePct} />
               <div className="divide-y divide-border/40">
                 {groupByCheck(deal.discrepancies).map(group => (
                   <CheckGroup
@@ -197,6 +198,88 @@ export function ReconTable({ deals }: { deals: ReconDeal[] }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function fmtInt(n: number | null | undefined): string {
+  if (n === null || n === undefined || Number.isNaN(n)) return "—";
+  return Math.round(n).toLocaleString("en-US");
+}
+
+function fmtUnit(n: number | null | undefined): string {
+  if (n === null || n === undefined || Number.isNaN(n)) return "—";
+  return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function PricingPanel({ deal, tolerancePct }: { deal: ReconDeal; tolerancePct: number }) {
+  const ac = deal.addressableCustomers;
+  const tol = tolerancePct / 100;
+  const rows = deal.lineItems.map((li) => {
+    const implied =
+      li.price !== null && li.price > 0 && li.amount !== null
+        ? li.amount / li.price
+        : null;
+    let delta: number | null = null;
+    let flagged = false;
+    if (implied !== null && ac !== null && ac !== 0) {
+      delta = Math.round(((implied - ac) / ac) * 1000) / 10;
+      flagged = Math.abs(implied - ac) / ac > tol;
+    }
+    return { li, implied, delta, flagged };
+  });
+
+  return (
+    <div className="px-5 py-3 bg-muted/15 border-b">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          Addressable Customers &amp; Pricing
+        </span>
+        <span className="text-xs text-muted-foreground">
+          Deal addressable:{" "}
+          <span className="font-semibold text-foreground tabular-nums">{fmtInt(ac)}</span>
+        </span>
+      </div>
+      <div className="overflow-x-auto rounded-md border bg-background">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b text-[10px] uppercase tracking-wider text-muted-foreground">
+              <th className="text-left font-semibold px-3 py-1.5">Product</th>
+              <th className="text-right font-semibold px-3 py-1.5">Price / Unit</th>
+              <th className="text-right font-semibold px-3 py-1.5">Line Amount</th>
+              <th className="text-right font-semibold px-3 py-1.5">Implied Customers</th>
+              <th className="text-right font-semibold px-3 py-1.5">vs Addressable</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ li, implied, delta, flagged }) => (
+              <tr
+                key={li.id}
+                className={cn("border-b last:border-0", flagged && "bg-amber-50/60")}
+              >
+                <td className="px-3 py-1.5 font-medium text-foreground/90">{li.name}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">{fmtUnit(li.price)}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">{fmtUnit(li.amount)}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums font-semibold">{fmtInt(implied)}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">
+                  {delta === null ? (
+                    <span className="text-muted-foreground">—</span>
+                  ) : (
+                    <span className={cn(flagged ? "text-amber-700 font-semibold" : "text-muted-foreground")}>
+                      {delta > 0 ? "+" : ""}
+                      {delta}%
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-1.5 text-[11px] text-muted-foreground">
+        Implied customers = line amount ÷ price per unit (tier-1 minimum price). Rows beyond
+        the {tolerancePct}% tolerance vs the deal's addressable customers are highlighted.
+      </p>
     </div>
   );
 }

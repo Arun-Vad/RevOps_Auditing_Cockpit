@@ -74,7 +74,7 @@ export default function Home() {
             <DataSourceControl source={recon.source} />
           </div>
           <div className="lg:col-span-3">
-            <ReconTable deals={recon.deals} />
+            <ReconTable deals={recon.deals} tolerancePct={recon.config.deltaTolerancePct} />
           </div>
         </div>
       </main>

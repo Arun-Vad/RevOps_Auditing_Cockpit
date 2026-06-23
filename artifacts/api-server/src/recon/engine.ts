@@ -283,6 +283,43 @@ function reconcileDeal(
     }
   }
 
+  // 6.6 Addressable customers vs implied (line amount ÷ unit price).
+  // Implied customers = line amount divided by the tier-1 minimum unit price.
+  // Surfaces deals where the booked revenue is inconsistent with the stated
+  // addressable-customer count, even when no other check fires. Uses the
+  // line item with the largest revenue (amount) as the deal's representative
+  // revenue line, since that line dominates the addressable-customer estimate.
+  if (ac !== null && ac !== 0) {
+    const priced = lineItems.filter(
+      (li) => li.price !== null && li.price > 0 && li.amount !== null,
+    );
+    if (priced.length > 0) {
+      const primary = priced.reduce((a, b) =>
+        (b.amount ?? 0) > (a.amount ?? 0) ? b : a,
+      );
+      const implied = Math.round((primary.amount as number) / (primary.price as number));
+      const boundedImplied = ceiling !== null ? Math.min(implied, ceiling) : implied;
+      if (Math.abs(implied - ac) / Math.abs(ac) > tol) {
+        push({
+          dealId,
+          checkType: "addressable",
+          checkLabel: "Addressable Recon",
+          subType: "implied_mismatch",
+          severity: "medium",
+          productName: primary.name,
+          message: `Implied customers for "${primary.name}" (amount ÷ unit price = ${fmtNum(implied)}) differ from the deal's ${fmtNum(ac)} addressable customers by more than the tolerance.`,
+          dealValue: `${fmtNum(ac)} addressable`,
+          lineItemValue: `${fmtNum(implied)} implied`,
+          deltaPct: pct(ac, implied),
+          targetProperty: ADDRESSABLE_PROP,
+          suggestedValue: `${fmtNum(boundedImplied)} addressable customers`,
+          rawSuggested: boundedImplied,
+          amountImpact: null,
+        });
+      }
+    }
+  }
+
   // 6.5 Date checks
   const goLive = parseDate(deal.go_live_date);
   const close = parseDate(deal.closedate);

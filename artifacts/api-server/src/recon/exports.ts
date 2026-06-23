@@ -120,6 +120,7 @@ export async function buildWorkbook(): Promise<Buffer> {
   addDetailSheet("Product Mismatches", "products");
   addDetailSheet("Amount Recon", "amount");
   addDetailSheet("Minimum Check", "minimum");
+  addDetailSheet("Addressable Recon", "addressable");
   addDetailSheet("Forecast Check", "forecast");
   addDetailSheet("Date Check", "dates");
   addDetailSheet("Integrity", "integrity");

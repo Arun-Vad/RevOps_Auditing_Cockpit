@@ -38,7 +38,8 @@ Interactive RevOps auditing tool that compares HubSpot deal-level properties aga
 
 - Load built-in sample data or upload `deals.csv` + `line_items.csv` (exact §5 internal property names; downloadable templates provided).
 - Configurable tolerances: 10% delta, 100% utilization, 7-day date window, 12-month term, USD-only.
-- Checks: products (§6.1), amount (§6.2), per-product minimum (§6.3), forecast ceiling (§6.4), dates/term (§6.5), plus integrity checks (no line items, duplicate, zero quantity, currency).
+- Checks: products (§6.1), amount (§6.2), per-product minimum (§6.3), forecast ceiling (§6.4), dates/term (§6.5), addressable recon (§6.6: implied customers = line amount ÷ unit price vs deal addressable_customers), plus integrity checks (no line items, duplicate, zero quantity, currency).
+- Each flagged deal shows an "Addressable Customers & Pricing" panel (price/unit, line amount, implied customers, delta vs addressable; rows beyond tolerance highlighted).
 - Per-row decisions (accept line item / keep deal / manual override), live impact summary, and two exports: an audit workbook and a HubSpot-ready deal-update import CSV.
 
 ## User preferences

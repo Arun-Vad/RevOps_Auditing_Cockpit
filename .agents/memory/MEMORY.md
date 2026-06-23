@@ -1,0 +1,1 @@
+- [Recon checks model](recon-checks.md) — adding a reconciliation check is engine-only (string checkType flows through UI/counts/import-CSV generically); workbook export needs an explicit addDetailSheet call.
